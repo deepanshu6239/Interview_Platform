@@ -1,0 +1,19 @@
+
+from fastapi import FastAPI
+from app.routes.auth import router as auth_router
+from app.routes.interview import router as interview_router
+from app.routes.questions import router as question_router
+from app.routes.test_case import router as test_case_router
+app = FastAPI(
+    title="Technical Interview Platform",
+    version="1.0.0"
+)
+
+app.include_router(auth_router)
+app.include_router(interview_router)
+app.include_router(question_router)
+app.include_router(test_case_router)
+
+@app.get("/")
+def home():
+    return {"message": "Interview Platform API is running"}

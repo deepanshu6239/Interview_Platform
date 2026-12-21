@@ -11,4 +11,20 @@ SessionLocal = sessionmaker(
     bind=engine
 )
 
-Base = declarative_base()
+from app.database.base import Base
+from app.database.base import Base
+from sqlalchemy.orm import sessionmaker
+
+SessionLocal = sessionmaker(
+    autocommit=False,
+    autoflush=False,
+    bind=engine
+)
+
+
+def get_db():
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
