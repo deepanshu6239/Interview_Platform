@@ -6,6 +6,8 @@ from app.database.connection import engine
 from app.models.user import User
 from app.models.questions import Question
 from app.models.test_case import TestCase
+from app.models.submission import Submission
+
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
 config = context.config
