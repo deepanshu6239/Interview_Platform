@@ -1,3 +1,4 @@
+
 import subprocess
 import tempfile
 from pathlib import Path
@@ -27,7 +28,9 @@ def execute_code(
             code_file.write_text(source_code, encoding="utf-8")
 
             command = [
-                "docker", "run", "--rm",
+                "docker", "run",
+                "-i",
+                "--rm",
                 "--network=none",
                 "--memory=128m",
                 "--memory-swap=128m",

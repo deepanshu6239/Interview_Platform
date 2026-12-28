@@ -10,14 +10,17 @@ def evaluate_test_cases(
     question_id: int,
     source_code: str
 ):
-    test_cases = db.query(TestCase).filter(
-        TestCase.question_id == question_id,
-        TestCase.is_hidden == False
-    ).all()
+    # Fetch ALL test cases, including hidden ones
+    test_cases = (
+        db.query(TestCase)
+        .filter(TestCase.question_id == question_id)
+        .order_by(TestCase.id)
+        .all()
+    )
 
     if not test_cases:
         return {
-            "all_passed": False,
+            "status": "failed",
             "passed": 0,
             "total": 0,
             "message": "No test cases found"
@@ -27,13 +30,21 @@ def evaluate_test_cases(
 
     for test_case in test_cases:
         result = execute_code(
-        source_code=source_code,
-        input_data=test_case.input_data
-)
+            source_code=source_code,
+            input_data=test_case.input_data
+        )
+
+        if result["timed_out"]:
+            return {
+                "status": "time_limit_exceeded",
+                "passed": passed,
+                "total": len(test_cases),
+                "message": "Code execution timed out"
+            }
 
         if not result["success"]:
             return {
-                "all_passed": False,
+                "status": "runtime_error",
                 "passed": passed,
                 "total": len(test_cases),
                 "message": result["stderr"]
@@ -44,12 +55,19 @@ def evaluate_test_cases(
 
         if actual_output == expected_output:
             passed += 1
+        else:
+            return {
+                "status": "wrong_answer",
+                "passed": passed,
+                "total": len(test_cases),
+                "message": "Output did not match expected output"
+            }
 
     return {
-        "all_passed": passed == len(test_cases),
+        "status": "accepted",
         "passed": passed,
         "total": len(test_cases),
-        "message": "Some test cases failed"
+        "message": None
     }
 
 
@@ -83,18 +101,13 @@ def create_submission(
             source_code=source_code
         )
 
-        submission.status = (
-            "accepted" if evaluation["all_passed"] else "failed"
-        )
+        submission.status = evaluation["status"]
 
         submission.stdout = (
             f"Passed {evaluation['passed']}/{evaluation['total']} test cases"
         )
 
-        submission.stderr = (
-            None if evaluation["all_passed"]
-            else evaluation["message"]
-        )
+        submission.stderr = evaluation["message"]
 
     db.commit()
     db.refresh(submission)
