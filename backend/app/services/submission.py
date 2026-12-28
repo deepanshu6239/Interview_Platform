@@ -1,3 +1,4 @@
+
 from sqlalchemy.orm import Session
 
 from app.models.submission import Submission
@@ -27,6 +28,9 @@ def evaluate_test_cases(
         }
 
     passed = 0
+    has_wrong_answer = False
+    has_runtime_error = False
+    has_timeout = False
 
     for test_case in test_cases:
         result = execute_code(
@@ -35,20 +39,12 @@ def evaluate_test_cases(
         )
 
         if result["timed_out"]:
-            return {
-                "status": "time_limit_exceeded",
-                "passed": passed,
-                "total": len(test_cases),
-                "message": "Code execution timed out"
-            }
+            has_timeout = True
+            continue
 
         if not result["success"]:
-            return {
-                "status": "runtime_error",
-                "passed": passed,
-                "total": len(test_cases),
-                "message": result["stderr"]
-            }
+            has_runtime_error = True
+            continue
 
         actual_output = result["stdout"].strip()
         expected_output = test_case.expected_output.strip()
@@ -56,18 +52,30 @@ def evaluate_test_cases(
         if actual_output == expected_output:
             passed += 1
         else:
-            return {
-                "status": "wrong_answer",
-                "passed": passed,
-                "total": len(test_cases),
-                "message": "Output did not match expected output"
-            }
+            has_wrong_answer = True
+
+    # Determine final submission status
+    if has_timeout:
+        status = "time_limit_exceeded"
+        message = "Code execution timed out"
+
+    elif has_runtime_error:
+        status = "runtime_error"
+        message = "Runtime error occurred during execution"
+
+    elif has_wrong_answer:
+        status = "wrong_answer"
+        message = "Output did not match expected output"
+
+    else:
+        status = "accepted"
+        message = None
 
     return {
-        "status": "accepted",
+        "status": status,
         "passed": passed,
         "total": len(test_cases),
-        "message": None
+        "message": message
     }
 
 
