@@ -1,3 +1,4 @@
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
@@ -27,6 +28,12 @@ def create_new_interview(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
+    if current_user.role != "interviewer":
+        raise HTTPException(
+            status_code=403,
+            detail="Only interviewers can create interviews"
+        )
+
     return create_interview(
         db,
         interview_data,
